@@ -1,9 +1,7 @@
 module.exports = (err, req, res, next) => {
+  console.error("🔥 ERROR STACK:", err); // IMPORTANT
 
-console.error(err.stack);
-
-res.status(500).json({
-error: "Something went wrong"
-});
-
+  res.status(500).json({
+    error: err.message || "Something went wrong"
+  });
 };

@@ -3,10 +3,12 @@ const router = express.Router();
 
 const User = require("../models/User");
 
+const authMiddleware = require("../middleware/authMiddleware");
+
 /*
-GET all users
+GET all users (PROTECTED)
 */
-router.get("/", async (req, res, next) => {
+router.get("/", authMiddleware, async (req, res, next) => {
   try {
     const users = await User.findAll();
     res.status(200).json(users);
@@ -16,15 +18,22 @@ router.get("/", async (req, res, next) => {
 });
 
 /*
-GET user by ID
+GET user by ID (PROTECTED + OWNERSHIP CHECK)
 */
-router.get("/:id", async (req, res, next) => {
+router.get("/:id", authMiddleware, async (req, res, next) => {
   try {
     const user = await User.findByPk(req.params.id);
 
     if (!user) {
       return res.status(404).json({
         error: "User not found"
+      });
+    }
+
+    // Ownership check (user can only view their own data unless admin later)
+    if (req.user.id !== parseInt(req.params.id)) {
+      return res.status(403).json({
+        error: "Access denied"
       });
     }
 
@@ -35,7 +44,7 @@ router.get("/:id", async (req, res, next) => {
 });
 
 /*
-CREATE new user
+CREATE user (NO AUTH needed for register flow OR keep open for now)
 */
 router.post("/", async (req, res, next) => {
   try {
@@ -56,15 +65,21 @@ router.post("/", async (req, res, next) => {
 });
 
 /*
-UPDATE user
+UPDATE user (PROTECTED + OWNERSHIP CHECK)
 */
-router.put("/:id", async (req, res, next) => {
+router.put("/:id", authMiddleware, async (req, res, next) => {
   try {
     const user = await User.findByPk(req.params.id);
 
     if (!user) {
       return res.status(404).json({
         error: "User not found"
+      });
+    }
+
+    if (req.user.id !== parseInt(req.params.id)) {
+      return res.status(403).json({
+        error: "Access denied"
       });
     }
 
@@ -77,15 +92,21 @@ router.put("/:id", async (req, res, next) => {
 });
 
 /*
-DELETE user
+DELETE user (PROTECTED + OWNERSHIP CHECK)
 */
-router.delete("/:id", async (req, res, next) => {
+router.delete("/:id", authMiddleware, async (req, res, next) => {
   try {
     const user = await User.findByPk(req.params.id);
 
     if (!user) {
       return res.status(404).json({
         error: "User not found"
+      });
+    }
+
+    if (req.user.id !== parseInt(req.params.id)) {
+      return res.status(403).json({
+        error: "Access denied"
       });
     }
 
